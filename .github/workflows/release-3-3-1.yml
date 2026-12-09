@@ -1,0 +1,13 @@
+name: release-3-3-1
+on:
+  push:
+    branches: [tmp-release-3-3-1]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release create 3.3.1 --repo "$GITHUB_REPOSITORY" --target ee90ac8a517ba255f8e7448ac9e156f5093656f8 --title "3.3.1" --notes "Fixes: the bell notification of an access request is removed once it is approved, denied or cancelled; the group page no longer takes records / conditions of the records; unused templates removed. Guides SK/EN updated. No new migrations. See CHANGELOG.md."
+        env:
+          GH_TOKEN: ${{ github.token }}
