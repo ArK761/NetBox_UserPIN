@@ -52,3 +52,38 @@ class SimpleGroupTest(ta.AreaChangeMailTest):
         html = self.client.get(reverse('plugins:netbox_user_pin:areas')).content.decode()
         self.assertIn('<summary><strong>VLAN_LOOK</strong>', html)
         self.assertIn('worker <span class="text-secondary">– Jan Novak</span>', html)
+
+    def notes(self, req):
+        from core.models import ObjectType
+        from extras.models import Notification
+
+        from netbox_user_pin.models import AreaRequest
+        return Notification.objects.filter(object_type=ObjectType.objects.get_for_model(AreaRequest), object_id=req.pk)
+
+    def test_the_bell_notifications_of_a_request_go_when_it_is_decided_or_cancelled(self):
+        req = areas.request_target_access(self.worker, 'tenancy.tenant', ['view'], 'potrebujem')
+        self.assertTrue(self.notes(req).exists())
+        areas.decide_request(req, self.keeper, True, hours=None)
+        self.assertFalse(self.notes(req).exists())
+        other = User.objects.create_user('other2', 'o2@example.com')
+        denied = areas.request_target_access(other, 'tenancy.tenant', ['view'], 'potrebujem')
+        self.assertTrue(self.notes(denied).exists())
+        areas.decide_request(denied, self.keeper, False)
+        self.assertFalse(self.notes(denied).exists())
+        third = User.objects.create_user('other3', 'o3@example.com')
+        mine = areas.request_target_access(third, 'tenancy.tenant', ['view'], 'potrebujem')
+        areas.cancel_request(mine, third)
+        self.assertFalse(self.notes(mine).exists())
+
+    def test_the_group_page_no_longer_takes_conditions_of_the_records(self):
+        from django.urls import reverse
+
+        from .test_pin import admin_login
+        group = areas.create_group(self.area, 'tenancy.tenant', 'Citanie', ['view'], self.keeper)
+        admin_login(self.client, self.keeper)
+        url = reverse('plugins:netbox_user_pin:group', kwargs={'pk': self.area.pk, 'gid': group.pk})
+        for data in ({'action': 'records', 'records': 'unset'},
+                     {'action': 'rule-add', 'field': 'name', 'op': 'eq', 'values': ['x']}):
+            self.assertEqual(self.client.post(url, data).status_code, 403)
+        group.refresh_from_db()
+        self.assertEqual((group.records, group.filters), ('all', {}))

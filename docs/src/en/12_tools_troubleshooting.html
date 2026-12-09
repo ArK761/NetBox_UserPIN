@@ -101,7 +101,12 @@ areas.can(request.user, 'netbox_libreoxi', 'config')   # True / False</pre>
 </table>
 
 <h1>Changes</h1>
-<p>The version in the code is <strong>3.3.0</strong> (the GitHub release; the earlier releases are 3.2.0, 3.1.0, 3.0.0, 2.5.0 and 2.0.0). The original base was 0.38.4 (commit 7bed7de); the interim numbers 2.0.1 to 2.2.2 in the commit history were working labels and belong to the 2.0.0 and 2.5.0 lines.</p>
+<p>The version in the code is <strong>3.3.1</strong> (the GitHub release; the earlier releases are 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0 and 2.0.0). The original base was 0.38.4 (commit 7bed7de); the interim numbers 2.0.1 to 2.2.2 in the commit history were working labels and belong to the 2.0.0 and 2.5.0 lines.</p>
+<h2>3.3.1: fixes</h2>
+<ul>
+<li>The bell notification of an access request is removed for everybody once the request is approved, denied or cancelled.</li>
+<li>The page of a group no longer takes the records nor the conditions of the records (left in the code after 3.3.0); unused templates removed.</li>
+</ul>
 <h2>3.3.0: a simpler group, the menu of the members</h2>
 <ul>
 <li>A group with <em>Read only</em> or <em>Read and write</em> <strong>sees every record</strong> of its type. The page of a group no longer has <em>Deny</em> and the part <em>Records the group sees</em> (conditions and denied records); the <em>Fields</em> settle it one by one. Migration <code>0049</code> switches the existing groups to all records and drops their conditions and denials.</li>

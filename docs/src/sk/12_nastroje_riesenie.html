@@ -101,7 +101,12 @@ areas.can(request.user, 'netbox_libreoxi', 'config')   # True / False</pre>
 </table>
 
 <h1>Zmeny</h1>
-<p>Verzia v kóde je <strong>3.3.0</strong> (vydanie na GitHube; predchádzajúce vydania 3.2.0, 3.1.0, 3.0.0, 2.5.0 a 2.0.0). Pôvodný základ bol 0.38.4 (commit 7bed7de); priebežné čísla 2.0.1 až 2.2.2 v histórii commitov boli pracovné označenia a patria do línie 2.0.0 a 2.5.0.</p>
+<p>Verzia v kóde je <strong>3.3.1</strong> (vydanie na GitHube; predchádzajúce vydania 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0 a 2.0.0). Pôvodný základ bol 0.38.4 (commit 7bed7de); priebežné čísla 2.0.1 až 2.2.2 v histórii commitov boli pracovné označenia a patria do línie 2.0.0 a 2.5.0.</p>
+<h2>3.3.1: opravy</h2>
+<ul>
+<li>Notifikácia žiadosti o prístup (zvonček) sa po schválení, zamietnutí alebo zrušení žiadosti odstráni u všetkých.</li>
+<li>Stránka skupiny už neprijme nastavenie záznamov ani podmienok záznamov (zostali len v kóde po 3.3.0); odstránené nepoužívané šablóny.</li>
+</ul>
 <h2>3.3.0: jednoduchšia skupina, menu členov</h2>
 <ul>
 <li>Skupina s prístupom <em>Len čítať</em> alebo <em>Čítať a zapisovať</em> <strong>vidí všetky záznamy</strong> svojho typu. Zo stránky skupiny zmizli <em>Zákaz</em> a časť <em>Záznamy, ktoré skupina vidí</em> (podmienky a zakázané záznamy); jednotlivo sa riešia <em>Polia</em>. Migrácia <code>0049</code> prepne existujúce skupiny na všetky záznamy a zruší ich podmienky a zákazy.</li>

@@ -3,11 +3,16 @@
 The guides, written from the code: [`docs/GUIDE_User_PIN_EN.pdf`](docs/GUIDE_User_PIN_EN.pdf) (English), [`docs/NAVOD_User_PIN_SK.pdf`](docs/NAVOD_User_PIN_SK.pdf) (Slovak).
 Sources and the build script: `docs/src/` (`python3 docs/src/build.py`).
 
-The version in the code is **3.3.0** (a simpler group, on top of 3.2.0). Earlier releases: 3.2.0, 3.1.0, 3.0.0, 2.5.0, 2.0.0.
+The version in the code is **3.3.1** (fixes, on top of 3.3.0). Earlier releases: 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0, 2.0.0.
 The base was 0.38.4 (commit 7bed7de); the interim numbers 2.0.1 … 2.2.2 in the commit history of 27–30 October 2026
 were working labels, everything is part of the 2.0.0 line and is listed by topic below.
-Verzia v kóde je **3.3.0** (jednoduchšia skupina; predchádzajúce vydania 3.2.0, 3.1.0, 3.0.0, 2.5.0, 2.0.0); priebežné čísla 2.0.1 … 2.2.2
+Verzia v kóde je **3.3.1** (opravy; predchádzajúce vydania 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0, 2.0.0); priebežné čísla 2.0.1 … 2.2.2
 v histórii commitov boli pracovné označenia, všetko patrí do línie 2.0.0 a je rozdelené podľa tém.
+
+## 3.3.1 - fixes / opravy
+
+* The bell notification of an access request is removed for everybody once the request is approved, denied or cancelled. / Notifikácia žiadosti sa po rozhodnutí odstráni.
+* The page of a group no longer takes the records nor the conditions of the records; unused templates removed. / Stránka skupiny už neprijme záznamy ani podmienky.
 
 ## 3.3.0 - a simpler group / jednoduchšia skupina
 

@@ -891,28 +891,6 @@ class GroupView(AreaViewMixin, View):
                                                     'the exception lasts.') % {'user': user.username})
                 if chosen:
                     messages.success(request, _('Added to the group.'))
-            elif action == 'records':
-                areas.set_group_records(group, request.user, request.POST.get('records', ''), request=request)
-                messages.success(request, _('Saved.'))
-            elif action == 'rule-add':
-                op = request.POST.get('op', '')
-                values = request.POST.getlist('values') or [request.POST.get('value_text', '')]
-                if op in ('in', 'nin') and len(values) == 1:
-                    values = values[0].split(',')
-                areas.add_group_condition(group, request.user, request.POST.get('field', ''), op, values,
-                                          request=request, deny=request.POST.get('kind') == 'deny')
-                messages.success(request, _('The condition was added.'))
-                if {'add', 'change'} & set(group.rights):
-                    messages.warning(request, _('Mind that a record which does not meet the conditions disappears '
-                                                'for the group right after it is saved.'))
-            elif action == 'rule-delete':
-                try:
-                    index = int(request.POST.get('index', ''))
-                except ValueError:
-                    index = -1
-                areas.remove_group_condition(group, request.user, index, request=request,
-                                             deny=request.POST.get('kind') == 'deny')
-                messages.success(request, _('The condition was removed.'))
             elif action == 'mail-save':
                 areas.save_mail_rule(group, request.user, request.POST.get('rule', ''), request.POST.get('name', ''),
                                      request.POST.get('addresses', ''), request.POST.getlist('events'),
@@ -934,6 +912,6 @@ class GroupView(AreaViewMixin, View):
                 raise PermissionDenied
         except ValidationError as exc:
             _errors(request, exc)
-        anchor = {'rule-add': '#pin-rule-form', 'rule-delete': '#pin-rule-form', 'fields': '#pin-fields-box',
+        anchor = {'fields': '#pin-fields-box',
               'mail-save': '#pin-mail-rules', 'mail-delete': '#pin-mail-rules'}.get(action, '')
         return redirect(reverse('plugins:netbox_user_pin:group', kwargs={'pk': area.pk, 'gid': group.pk}) + anchor)

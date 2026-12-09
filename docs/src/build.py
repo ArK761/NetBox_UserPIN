@@ -10,8 +10,8 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).parent
-VERSION = '3.3.0'
-DATE = '2026-11-26'
+VERSION = '3.3.1'
+DATE = '2026-12-09'
 
 DOCS = {
     'en': dict(src='en', out='../GUIDE_User_PIN_EN.pdf', lang='en',

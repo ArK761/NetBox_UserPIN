@@ -1412,6 +1412,16 @@ def _deciders(area, target):
     return result
 
 
+def _drop_notifications(req):
+    """The request is decided or cancelled: its bell notifications (they still say "pending") are removed for all."""
+    try:
+        from core.models import ObjectType
+        from extras.models import Notification
+        Notification.objects.filter(object_type=ObjectType.objects.get_for_model(AreaRequest), object_id=req.pk).delete()
+    except Exception as exc:  # noqa: BLE001 - a convenience only
+        logger.warning('Cannot remove the notifications of the request %s: %s', req.pk, exc)
+
+
 def _tell_decision(req, area, actor, text, subject):
     """Whoever decided: the requester, every keeper and the manager of the section are told (not the decider)."""
     people = [u for u in _deciders(area, req.target) if u.pk not in (actor.pk, req.user_id)]
@@ -1540,6 +1550,7 @@ def decide_request(req, actor, approve, profile=None, hours=None, request=None, 
         req.status = AreaRequestStatus.DENIED
         req.decided, req.decided_by_name = timezone.now(), actor.username
         req.save()
+        _drop_notifications(req)
         _log(PinEventAction.AREA_DENIED, area, actor, user=req.user, request=request)
         service.send_user_mail(req.user, _('Access denied: %(area)s') % {'area': what},
                                _('Your request for access to "%(area)s" was denied.') % {'area': what},
@@ -1572,6 +1583,7 @@ def decide_request(req, actor, approve, profile=None, hours=None, request=None, 
     req.status, req.grant = AreaRequestStatus.GRANTED, grant
     req.decided, req.decided_by_name = timezone.now(), actor.username
     req.save()
+    _drop_notifications(req)
     service.send_user_mail(req.user, _('Access granted: %(area)s') % {'area': area.name}, _(
         'You were given access to "%(area)s" (%(profile)s) %(until)s.') % {
         'area': area.name, 'profile': _profile_label(grant.profile), 'until': _until_text(grant)}, request=request)
@@ -1792,6 +1804,7 @@ def cancel_request(req, actor, request=None):
     if req.status == AreaRequestStatus.PENDING:
         req.status, req.decided, req.decided_by_name = AreaRequestStatus.CANCELLED, timezone.now(), actor.username
         req.save()
+        _drop_notifications(req)
         _log(PinEventAction.AREA_CANCELLED, req.area, actor, user=actor, request=request)
 
 
