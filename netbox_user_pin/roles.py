@@ -355,7 +355,7 @@ def _check_can_hold(user, kind, department, replaces=None, temporary=False):
 
 def _invitation_link(role, request=None):
     path = reverse('plugins:netbox_user_pin:invitation', kwargs={'pk': role.pk})
-    return request.build_absolute_uri(path) if request is not None else path
+    return service.absolute_url(path, request)
 
 
 def _invitation_body(role, code, link, actor):

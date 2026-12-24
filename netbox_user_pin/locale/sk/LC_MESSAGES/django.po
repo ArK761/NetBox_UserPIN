@@ -9514,3 +9514,23 @@ msgstr "%(rule)s : zmeny (%(n)d)"
 #: area_mail_rule
 msgid "Besides the e-mails that are sent anyway, the addresses below are told when a member of this group creates, changes or deletes an object of this type. Only addresses of the verified allowed e-mail domains. Each rule is sent right after the change or as a summary every N minutes."
 msgstr "Okrem e-mailov, ktoré sa posielajú aj tak, dostanú nižšie uvedené adresy správu, keď člen tejto skupiny vytvorí, zmení alebo zmaže objekt tohto typu. Len adresy z overených povolených e-mailových domén. Každé pravidlo sa pošle hneď po zmene alebo ako súhrn každých N minút."
+
+msgid "Address of NetBox for the links in the e-mails"
+msgstr "Adresa NetBoxu pre odkazy v e-mailoch"
+
+msgid "E.g. https://netbox.example.com. Empty: the links follow the address the browser asked for."
+msgstr "Napr. https://netbox.example.com. Prázdne: odkazy majú adresu, ktorú si vypýtal prehliadač."
+
+msgid "Write the address as https://netbox.example.com (no path after the server name)."
+msgstr "Napíšte adresu ako https://netbox.example.com (bez cesty za názvom servera)."
+
+msgid "Every link in the e-mails leads to this address."
+msgstr "Každý odkaz v e-mailoch vedie na túto adresu."
+
+#, python-format
+msgid "Not set: the links follow the address the browser asked for. Recommended: fix it, so that nobody can forge the address in an e-mail. You are now at %(url)s."
+msgstr "Nenastavené: odkazy majú adresu, ktorú si vypýtal prehliadač. Odporúčame ju nastaviť napevno, aby nikto nemohol adresu v e-maile podvrhnúť. Teraz ste na adrese %(url)s."
+
+#, python-format
+msgid "Wrong PINs with %(n)d different personal numbers on the PIN-only page from the address %(ip)s."
+msgstr "Zlé PINy s %(n)d rôznymi osobnými číslami na stránke PIN z adresy %(ip)s."

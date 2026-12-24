@@ -311,6 +311,33 @@ def set_guest_path(actor, slug, request=None):
     return slug
 
 
+def set_mail_base_url(actor, url, request=None):
+    """A protection keeper fixes the address of NetBox in the links of the e-mails (empty = as the browser asked)."""
+    from urllib.parse import urlsplit
+    if not is_keeper(actor):
+        raise PermissionDenied
+    url = (url or '').strip().rstrip('/')
+    if url:
+        wrong = ValidationError(_('Write the address as https://netbox.example.com (no path after the server name).'))
+        try:
+            parts = urlsplit(url)
+            parts.port  # noqa: B018  (raises ValueError for a wrong port)
+        except ValueError:
+            raise wrong from None
+        import re
+        if (parts.scheme not in ('http', 'https') or not parts.hostname or '@' in parts.netloc or parts.path
+                or parts.query or parts.fragment or not re.fullmatch(r'[A-Za-z0-9.\-:\[\]]+', parts.netloc)):
+            raise wrong
+        url = f'{parts.scheme}://{parts.netloc.lower()}'
+    settings = service.get_settings()
+    if settings.mail_base_url != url:
+        settings.mail_base_url = url
+        settings.save()
+        service.log_event(PinEventAction.SETTINGS_CHANGED, actor=actor, request=request,
+                          detail=f'address of NetBox in the links of the e-mails: {url or "as the browser asked"}')
+    return url
+
+
 def requests_allowed():
     """May the users ask for access (a page and a button for it)?"""
     active_areas()
@@ -1482,10 +1509,9 @@ def _create_request(area, user, note, request, scope, target, rights, recipients
     _log(PinEventAction.AREA_REQUESTED, area, user, user=user, request=request,
          detail=f'{target_label(target) or "-"}: {", ".join(rights) or "-"} | {req.note}'
                 + (f' | {req.scope}' if req.scope else ''))
-    link = ''
-    if request is not None:
-        from django.urls import reverse
-        link = request.build_absolute_uri(reverse('plugins:netbox_user_pin:request_decide', kwargs={'pk': req.pk}))
+    from django.urls import reverse
+    link = service.absolute_url(reverse('plugins:netbox_user_pin:request_decide', kwargs={'pk': req.pk}), request)
+    link = link if '://' in link else ''  # (no request and no fixed address: the words below say where)
     what = area.name if area else target_label(req.target)
     _notify(req, recipients, _(
         '%(user)s asks for access: %(what)s\n\nRights: %(rights)s\nWhy: %(reason)s\nWhat exactly: %(scope)s\n\n'

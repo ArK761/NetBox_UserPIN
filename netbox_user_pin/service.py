@@ -916,6 +916,17 @@ def user_label(user, settings=None):
     return f'{user.username} ({name})' if name else user.username
 
 
+def absolute_url(path, request=None, settings=None):
+    """
+    The address of a page for a link in an e-mail: the fixed address of NetBox a keeper set, else the one the browser
+    asked for (its ``Host`` header, which a forged request can make up when ALLOWED_HOSTS is ``*``).
+    """
+    base = (settings or get_settings()).mail_base_url
+    if base:
+        return base + path
+    return request.build_absolute_uri(path) if request is not None else path
+
+
 def email_configured(settings=None):
     return mail.configured(settings or get_settings())
 

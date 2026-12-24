@@ -365,7 +365,7 @@ def _say(guest, make):
 
 
 def _absolute(request, path):
-    return request.build_absolute_uri(path) if request is not None else path
+    return service.absolute_url(path, request)
 
 
 def _may_put_in(actor, group):
@@ -927,6 +927,13 @@ def check_pin(guest, pin, request=None):
         return 'pause'
     with transaction.atomic():
         user_pin = UserPin.objects.select_for_update().get(user=guest.user)
+        # once more under the lock: attempts sent at the same time wait here one after another, and those before this one
+        # may have blocked the access or started a wait
+        guest = PinGuest.objects.select_for_update().get(pk=guest.pk)
+        if guest.blocked:
+            return 'locked'
+        if pause_seconds(guest):
+            return 'pause'
         if not user_pin.is_set:
             return 'nopin'
         try:
@@ -934,7 +941,6 @@ def check_pin(guest, pin, request=None):
         except crypto.DecryptionError:
             return 'blocked'
         if service._check_hash(user_pin, stored, pin):
-            guest = PinGuest.objects.select_for_update().get(pk=guest.pk)
             guest.failed, guest.retry_after = 0, None
             if guest.person_number:
                 pass
@@ -950,7 +956,6 @@ def check_pin(guest, pin, request=None):
                 guest.last_ip = None
             guest.save(update_fields=['failed', 'retry_after', 'last_login', 'last_ip'])
             return 'ok'
-        guest = PinGuest.objects.select_for_update().get(pk=guest.pk)
         return _after_wrong(guest, request)
 
 
@@ -1192,54 +1197,154 @@ def guard(request, guest):
 # The page that asks only for the PIN: the person is told by the address of the computer and the PIN
 #
 
-def _ip_key(address):
-    return f'userpin-guestpin-{address}'
+COUNT_SECONDS = 3600  # how long wrong sign-ins are remembered (in the cache NetBox shares between its processes)
+
+
+def _ip_key(address, part='until'):
+    return f'userpin-guestpin2-{part}-{address}'
+
+
+def _number_key(number):
+    """The personal number in the keys of the cache (whatever was typed: any length, any characters)."""
+    return _hash((number or '').strip().lower())[:32]
 
 
 def ip_pause(request):
     """Seconds the computer must still wait (wrong PINs from one address, whoever the person is)."""
     address = _client_ip(request)
-    state = cache.get(_ip_key(address)) if address else None
-    return max(0, int(state['until'] - time.time()) + 1) if state and state.get('until', 0) > time.time() else 0
+    until = cache.get(_ip_key(address)) if address else None
+    return max(0, int(until - time.time()) + 1) if until and until > time.time() else 0
 
 
-def _fail_by_address(request, address, detail):
-    """A wrong sign-in that cannot be put down to a person: the computer waits by the steps of the default rules."""
+def _count_up(key):
+    """One more in the shared cache; atomic, so attempts sent at the same time are all counted."""
+    for _attempt in range(2):
+        cache.add(key, 0, COUNT_SECONDS)
+        try:
+            count = cache.incr(key)
+        except ValueError:  # it ended between the two steps: start again
+            continue
+        cache.touch(key, COUNT_SECONDS)
+        return count
+    return 1
+
+
+def _wait_of(count):
+    """The wait (seconds) after the ``count``-th wrong sign-in by the default rules (0 = none), the last one repeats."""
     step, waits = rules()
-    state = cache.get(_ip_key(address)) or {'n': 0, 'until': 0}
-    state['n'] += 1
-    if state['n'] % step == 0:
-        state['until'] = time.time() + waits[min(state['n'] // step, len(waits)) - 1]
-    cache.set(_ip_key(address), state, 3600)
-    service.log_event(PinEventAction.GUEST_FAILED, scope='guest', request=request,
-                      detail=f'{detail}, address {address}, attempt {state["n"]}')
-    if state['n'] % (step * len(waits)) == 0:
+    return waits[min(count // step, len(waits)) - 1] if count % step == 0 else 0
+
+
+def _fail_by_address(request, address, detail, number=None):
+    """
+    A wrong sign-in counted to the computer: it waits by the steps of the default rules. Without a personal number every
+    attempt counts. With one, each NUMBER counts once: who mistypes their own PIN holds nobody else up at a shared
+    computer (their attempts are counted to the number itself), but trying one PIN over many numbers slows down.
+    """
+    if number is not None and not cache.add(f'{_ip_key(address, "number")}-{_number_key(number)}', 1, COUNT_SECONDS):
+        cache.touch(f'{_ip_key(address, "number")}-{_number_key(number)}', COUNT_SECONDS)
+        if detail:
+            service.log_event(PinEventAction.GUEST_FAILED, scope='guest', request=request,
+                              detail=f'{detail}, address {address}')
+        return
+    count = _count_up(_ip_key(address, 'count'))
+    if (wait := _wait_of(count)):
+        cache.set(_ip_key(address), time.time() + wait, COUNT_SECONDS)
+    if detail:  # (a wrong PIN of a known person is in the audit log already)
+        service.log_event(PinEventAction.GUEST_FAILED, scope='guest', request=request,
+                          detail=f'{detail}, address {address}, attempt {count}')
+    step, waits = rules()
+    if count % (step * len(waits)) == 0:
+        text = _('%(n)d wrong PINs on the PIN-only page from the address %(ip)s.') if number is None else _(
+            'Wrong PINs with %(n)d different personal numbers on the PIN-only page from the address %(ip)s.')
         for keeper in areas.keepers():
-            service.send_user_mail(keeper, _('Wrong PINs from %(ip)s') % {'ip': address}, _(
-                '%(n)d wrong PINs on the PIN-only page from the address %(ip)s.') % {'n': state['n'], 'ip': address},
-                request=request)
+            service.send_user_mail(keeper, _('Wrong PINs from %(ip)s') % {'ip': address},
+                                   text % {'n': count, 'ip': address}, request=request)
+
+
+def _forgive_address(address, number=None):
+    """The right PIN: this person is not counted to the computer any more (the others still are)."""
+    if number is None:
+        for part in ('until', 'count'):
+            cache.delete(_ip_key(address, part))
+    elif cache.delete(f'{_ip_key(address, "number")}-{_number_key(number)}'):
+        try:
+            cache.decr(_ip_key(address, 'count'))
+        except ValueError:
+            pass
+
+
+def _wrong_number(request, address, number, pin, detail, checked=False):
+    """
+    A sign-in that must look like a wrong PIN of an ordinary person, so that nobody learns which numbers exist: an unknown
+    number, and an access that cannot be used (disabled, ended, another address, no PIN yet) tried with a wrong PIN.
+    The same words, the same waits (counted to the number) and about the same time (``checked``: a PIN check has already
+    been spent on this attempt).
+    """
+    key = f'userpin-guestnumber-{_number_key(number)}'
+    until = cache.get(f'{key}-until')
+    if until and until > time.time():
+        return 'pause', None
+    if not checked:
+        _spend_a_check(pin)
+    if (wait := _wait_of(_count_up(f'{key}-count'))):
+        cache.set(f'{key}-until', time.time() + wait, COUNT_SECONDS)
+    _fail_by_address(request, address, detail, number=number)
+    return 'wrong', None
+
+
+_dummy_hash = None
+
+
+def _spend_a_check(pin):
+    """The time a PIN check takes, for an attempt that has no PIN to be compared with."""
+    global _dummy_hash
+    hasher = service._hasher()
+    if _dummy_hash is None or hasher.check_needs_rehash(_dummy_hash):
+        _dummy_hash = hasher.hash(secrets.token_hex(16))
+    try:
+        hasher.verify(_dummy_hash, pin or '')
+    except Exception:  # noqa: BLE001 - never the right one
+        pass
+
+
+def _usable(guest, request):
+    """May the access be used from here at all (whatever the PIN)?"""
+    return guest.is_active and guest.user.is_active and ip_allowed(guest, request) and has_pin(guest)
 
 
 def number_login(request, number, pin):
-    """Personal number + PIN: ``('ok', guest)`` or the same words as ``pin_only_login``."""
+    """
+    Personal number + PIN: ``('ok', guest)`` or the same words as ``pin_only_login``. Why an access cannot be used
+    (disabled, ended ...) is told only to who knows its PIN; the block after too many wrong PINs is told to everybody
+    (who caused it is waiting for the explanation, and the keepers have the e-mail about it).
+    """
     address = _client_ip(request)
     if address is None:
         return 'blocked', None
     if ip_pause(request):
         return 'pause', None
-    guest = (PinGuest.objects.select_related('user').filter(person_number__iexact=(number or '').strip()).first()
-             if (number or '').strip() else None)
+    number = (number or '').strip()
+    guest = PinGuest.objects.select_related('user').filter(person_number__iexact=number).first() if number else None
     if guest is None:
-        _fail_by_address(request, address, 'PIN page, unknown personal number')
-        return 'wrong', None
+        return _wrong_number(request, address, number, pin, 'PIN page, unknown personal number')
+    if not _usable(guest, request):
+        waiting = (cache.get(f'userpin-guestnumber-{_number_key(number)}-until') or 0) > time.time()
+        if waiting or not _pin_matches(guest, pin):
+            return _wrong_number(request, address, number, pin, f'PIN page, {guest.user.username} cannot be used now',
+                                 checked=has_pin(guest))
     status = check_pin(guest, pin or '', request=request)
     if status == 'ok':
-        cache.delete(_ip_key(address))
+        _forgive_address(address, number)
         return 'ok', PinGuest.objects.select_related('user').get(pk=guest.pk)
-    if status in ('disabled', 'ended', 'locked'):
-        return status, guest
-    if status == 'nopin':
+    if status == 'wrong':
+        _fail_by_address(request, address, '', number=number)
         return 'wrong', None
+    if status == 'locked':
+        _fail_by_address(request, address, '', number=number)
+        return status, guest
+    if status in ('disabled', 'ended'):
+        return status, guest
     return status, None
 
 
@@ -1272,7 +1377,7 @@ def pin_only_login(request, pin, number=''):
             return 'locked', None
         if pause_seconds(guest):
             return 'pause', None
-        cache.delete(_ip_key(address))
+        _forgive_address(address)
         _refresh_pin_index(guest, pin)
         guest.failed, guest.retry_after, guest.last_login, guest.last_ip = 0, None, timezone.now(), str(address)
         guest.save(update_fields=['failed', 'retry_after', 'last_login', 'last_ip'])
@@ -1384,7 +1489,31 @@ def _short(value):
     return text if len(text) <= 80 else text[:77] + '...'
 
 
-_SECRET_WORDS = ('pass', 'secret', 'token', 'key', 'pin', 'hash')
+# parts of the names of the fields whose values are never written to an e-mail or the audit log; compared in small letters
+# and without accents ('Heslá' -> 'hesla')
+_SECRET_PARTS = ('pass', 'secret', 'token', 'hesl', 'hesiel', 'pwd', 'psk', 'community', 'credential', 'tajn')
+_SECRET_WORDS = ('key', 'pin', 'hash')  # in the label of a field only as whole words ('Mapping' is no PIN)
+
+
+def is_secret_name(name, label=''):
+    """Does the field (its key, its label) hold a secret value?"""
+    import unicodedata
+
+    def plain(text):
+        return unicodedata.normalize('NFKD', str(text or '')).encode('ascii', 'ignore').decode().lower()
+    name, label = plain(name), plain(label)
+    return (any(word in name for word in _SECRET_PARTS + _SECRET_WORDS) or any(word in label for word in _SECRET_PARTS)
+            or bool(set(re.split(r'[^a-z0-9]+', label)) & set(_SECRET_WORDS)))
+
+
+def _without_secrets(value):
+    """Secrets inside a structured value (the data of a config context ...): the values under such a key are hidden."""
+    if isinstance(value, dict):
+        return {k: '***' if v not in (None, '', [], {}) and is_secret_name(k) else _without_secrets(v)
+                for k, v in value.items()}
+    if isinstance(value, list):
+        return [_without_secrets(v) for v in value]
+    return value
 
 
 def _named(model, key, value):
@@ -1445,11 +1574,16 @@ def change_rows(change):
         before = {k: v if k == 'custom_fields' else _named(model_class, k, v) for k, v in before.items()}
         after = {k: v if k == 'custom_fields' else _named(model_class, k, v) for k, v in after.items()}
 
-    def label(key, custom=False):
-        return _custom_label(key) if custom else (_label(model_class, key) if model_class is not None else str(key))
+    labels = {}
 
-    def secret(key):
-        return any(word in str(key).lower() for word in _SECRET_WORDS)
+    def label(key, custom=False):
+        if (key, custom) not in labels:
+            labels[key, custom] = _custom_label(key) if custom else (
+                _label(model_class, key) if model_class is not None else str(key))
+        return labels[key, custom]
+
+    def secret(key, custom=False):
+        return is_secret_name(key, label(key, custom))
 
     rows = []
     action = str(change.action)
@@ -1464,7 +1598,8 @@ def change_rows(change):
                 if item in (None, '', [], {}):
                     continue
                 rows.append('* ' + _('%(field)s: "%(value)s"') % {
-                    'field': label(name, custom), 'value': '***' if secret(name) else _short(item)})
+                    'field': label(name, custom), 'value': '***' if secret(name, custom) else _short(
+                        _without_secrets(item))})
     elif action == 'update':
         pairs = []
         for key in sorted(set(before) | set(after)):
@@ -1477,8 +1612,9 @@ def change_rows(change):
             elif before.get(key) != after.get(key):
                 pairs.append((key, before.get(key), after.get(key), False))
         for key, old, new, custom in pairs:
-            if secret(key):
+            if secret(key, custom):
                 old = new = '***'
+            old, new = _without_secrets(old), _without_secrets(new)
             rows.append('* ' + _('%(field)s: from "%(old)s" to "%(new)s"') % {
                 'field': label(key, custom), 'old': _short(old), 'new': _short(new)})
     return rows

@@ -101,7 +101,14 @@ areas.can(request.user, 'netbox_libreoxi', 'config')   # True / False</pre>
 </table>
 
 <h1>Zmeny</h1>
-<p>Verzia v kóde je <strong>3.3.1</strong> (vydanie na GitHube; predchádzajúce vydania 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0 a 2.0.0). Pôvodný základ bol 0.38.4 (commit 7bed7de); priebežné čísla 2.0.1 až 2.2.2 v histórii commitov boli pracovné označenia a patria do línie 2.0.0 a 2.5.0.</p>
+<p>Verzia v kóde je <strong>3.3.2</strong> (vydanie na GitHube; predchádzajúce vydania 3.3.1, 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0 a 2.0.0). Pôvodný základ bol 0.38.4 (commit 7bed7de); priebežné čísla 2.0.1 až 2.2.2 v histórii commitov boli pracovné označenia a patria do línie 2.0.0 a 2.5.0.</p>
+<h2>3.3.2: bezpečnostné opravy</h2>
+<ul>
+<li><strong>Tajné hodnoty</strong> v e-mailoch a Audit logu: skryjú sa aj polia ako <em>heslo</em>, <em>pwd</em>, <em>psk</em>, <em>community</em>, <em>credential</em>, podľa názvu aj podľa označenia poľa, aj vnútri štruktúrovaných údajov. Staršie záznamy v Audit logu sa nemenia.</li>
+<li><strong>Prihlásenie osobným číslom:</strong> skúšanie PIN-u na viacerých číslach spomalí počítač; neznáme číslo, zakázaný a skončený prístup vyzerajú so zlým PIN-om rovnako; pokusy poslané naraz neprekročia limit.</li>
+<li><strong>Adresa NetBoxu pre odkazy v e-mailoch</strong> (stránka <em>Ľudia len s PIN-om</em>): pevná adresa, ktorá sa nedá podvrhnúť. Kým nie je vyplnená, odkazy sa tvoria ako predtým.</li>
+<li>Migrácia <code>0050</code>.</li>
+</ul>
 <h2>3.3.1: opravy</h2>
 <ul>
 <li>Notifikácia žiadosti o prístup (zvonček) sa po schválení, zamietnutí alebo zrušení žiadosti odstráni u všetkých.</li>
@@ -122,7 +129,7 @@ areas.can(request.user, 'netbox_libreoxi', 'config')   # True / False</pre>
 <li><strong>Pracovný čas osoby len s PIN-om:</strong> zmenené dni alebo hodiny pri voľbe <em>všeobecné pravidlá</em> sa už nestratia potichu, ale plugin to povie a vyzve na <em>vlastné pravidlá</em> alebo <em>bez obmedzenia</em>. Pri každej osobe je napísané, aký čas má (individuálne / vypnutý / platí všeobecný). Návrat na všeobecné pravidlá vezme čas zo všeobecných pravidiel.</li>
 <li><strong>E-mail a Audit log zmien:</strong> predmet <em>OC : vytvorený Tenant – názov</em> (<em>zmena parametrov</em>, <em>zmazaný</em>), telo <em>USER PIN : OC</em> a riadok <em>* Pole: hodnota</em> pre každé vyplnené pole (pri zmene z → na), súvisiace objekty menom, prázdne polia sa vynechajú, tajné hodnoty skryté. Audit log má ten istý prvý riadok a riadky polí pod šípkou. Plánovanie e-mailov (súhrn / pri každej zmene) sa nezmenilo.</li>
 <li><strong>Editor podmienok:</strong> <em>Pridať</em> pri „je jedno z“ pridá všetky označené hodnoty (predtým každú druhú).</li>
-<li>Bez nových migrácií (migrácie do <code>0049</code>).</li>
+<li>Bez nových migrácií (migrácie do <code>0050</code>).</li>
 </ul>
 <h2>3.0.0: bezpečnostné opravy po audite</h2>
 <ul>

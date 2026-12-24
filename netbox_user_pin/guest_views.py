@@ -372,10 +372,11 @@ class GuestListView(AreaViewMixin, View):
                          'ended': bool(guest.expires and guest.expires <= timezone.now()),
                          'ends_soon': bool(guest.expires and guest.expires - timezone.now() <= timedelta(days=7))})
         return render(request, self.template_name, {
-            'login_url': request.build_absolute_uri(guests.login_path()), 'guest_path': areas.guest_path(),
+            'login_url': service.absolute_url(guests.login_path(), request), 'guest_path': areas.guest_path(),
             'path_a': areas.guest_path().split('/')[0],
             'path_b': areas.guest_path().split('/')[1] if '/' in areas.guest_path() else '',
             'is_keeper': areas.is_keeper(request.user),
+            'mail_base_url': service.get_settings().mail_base_url, 'here_url': request.build_absolute_uri('/').rstrip('/'),
             'rows': rows, 'group_choices': self._groups(request.user), 'mail_ok': service.email_configured(),
             'min_length': guests.pin_rules()[0], 'rule_text': guests.rule_text(), 'default_step': service.get_settings().guest_step_attempts,
             'default_waits': service.get_settings().guest_waits, 'default_rules': guests.rules_text(),
@@ -394,6 +395,10 @@ class GuestListView(AreaViewMixin, View):
                 slug = areas.set_guest_path(request.user, (request.POST.get('path_a'), request.POST.get('path_b')),
                                             request=request)
                 messages.success(request, _('The address is /%(slug)s/.') % {'slug': slug})
+                return redirect('plugins:netbox_user_pin:guests')
+            if action == 'mail-base':
+                areas.set_mail_base_url(request.user, request.POST.get('mail_base_url'), request=request)
+                messages.success(request, _('Saved.'))
                 return redirect('plugins:netbox_user_pin:guests')
             if action == 'rules-default':
                 guests.set_rules(None, request.user, request.POST.get('step'), request.POST.get('waits'),
@@ -443,7 +448,7 @@ class GuestListView(AreaViewMixin, View):
                     messages.success(request, _('The access was created and the invitation sent to %(email)s.') % {
                         'email': guest.email})
                     return redirect('plugins:netbox_user_pin:guests')
-                return self._render(request, new_link=request.build_absolute_uri(guests.link_path(token)),
+                return self._render(request, new_link=service.absolute_url(guests.link_path(token), request),
                                     new_guest=guest)  # no working e-mail: the link is shown once
             guest = get_object_or_404(PinGuest, pk=request.POST.get('pk') or 0)
             if action == 'invite':
@@ -451,7 +456,7 @@ class GuestListView(AreaViewMixin, View):
                 if sent:
                     messages.success(request, _('The invitation was sent.'))
                     return redirect('plugins:netbox_user_pin:guests')
-                return self._render(request, new_link=request.build_absolute_uri(guests.link_path(token)),
+                return self._render(request, new_link=service.absolute_url(guests.link_path(token), request),
                                     new_guest=guest)
             if action == 'reset':
                 from .models import UserPin
@@ -461,7 +466,7 @@ class GuestListView(AreaViewMixin, View):
                 token, sent = guests.invite(guest, request.user, request=request)
                 messages.success(request, _('The PIN was cleared; the person chooses a new one through the new link.'))
                 if not sent:
-                    return self._render(request, new_link=request.build_absolute_uri(guests.link_path(token)),
+                    return self._render(request, new_link=service.absolute_url(guests.link_path(token), request),
                                         new_guest=guest)
             elif action == 'expires':
                 guests.set_expiry(guest, request.user, _time(request.POST.get('expires')), request=request)

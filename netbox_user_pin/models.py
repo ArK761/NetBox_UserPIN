@@ -223,6 +223,10 @@ class PinSettings(models.Model):
         verbose_name=_('Address of the PIN-only sign-in'), max_length=100, default='pin',
         help_text=_('The one address where people with a PIN only sign in, e.g. /pin/, /tenanti/ or /aqer/x2/.'),
     )
+    mail_base_url = models.CharField(
+        verbose_name=_('Address of NetBox for the links in the e-mails'), max_length=200, blank=True, default='',
+        help_text=_('E.g. https://netbox.example.com. Empty: the links follow the address the browser asked for.'),
+    )
     guest_step_attempts = models.PositiveSmallIntegerField(
         verbose_name=_('Wrong PINs per step'), default=5,
         validators=[MinValueValidator(1), MaxValueValidator(50)],
