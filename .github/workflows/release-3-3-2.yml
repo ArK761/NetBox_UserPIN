@@ -1,0 +1,14 @@
+name: release-3-3-2
+on:
+  push:
+    branches: [tmp-release-3-3-2]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          gh release create 3.3.2 --repo "$GITHUB_REPOSITORY" --target b066bf167cf9e129a27b2422177b3aed5e725745 --title "3.3.2" --notes "Security fixes - more secret fields hidden in the e-mails and the audit log, sign-in with a personal number (one PIN over many numbers, existence of numbers, simultaneous attempts), a fixed address of NetBox for the links in the e-mails. Migration 0050. Guides SK/EN updated. See CHANGELOG.md."
+        env:
+          GH_TOKEN: ${{ github.token }}
