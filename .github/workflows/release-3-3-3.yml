@@ -1,0 +1,14 @@
+name: release-3-3-3
+on:
+  push:
+    branches: [tmp-release-3-3-3]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          gh release create 3.3.3 --repo "$GITHUB_REPOSITORY" --target 582b1fd0a956efbf026c190cf1660c266e9f3f9c --title "3.3.3" --notes "Fixes - the address for the links in the e-mails shows whether it is set, wrong personal numbers are counted by the hour, a summary rule switched on again starts now, line breaks in names do not stop e-mails, the sign-in form is not sent again after the wait. No new migration. Guides SK/EN updated. See CHANGELOG.md."
+        env:
+          GH_TOKEN: ${{ github.token }}
