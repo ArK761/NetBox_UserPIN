@@ -397,8 +397,11 @@ class GuestListView(AreaViewMixin, View):
                 messages.success(request, _('The address is /%(slug)s/.') % {'slug': slug})
                 return redirect('plugins:netbox_user_pin:guests')
             if action == 'mail-base':
-                areas.set_mail_base_url(request.user, request.POST.get('mail_base_url'), request=request)
-                messages.success(request, _('Saved.'))
+                url = areas.set_mail_base_url(request.user, request.POST.get('mail_base_url'), request=request)
+                if url:
+                    messages.success(request, _('Every link in the e-mails now leads to %(url)s.') % {'url': url})
+                else:
+                    messages.warning(request, _('No address is set: the links follow the address the browser asked for.'))
                 return redirect('plugins:netbox_user_pin:guests')
             if action == 'rules-default':
                 guests.set_rules(None, request.user, request.POST.get('step'), request.POST.get('waits'),

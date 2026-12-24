@@ -23,10 +23,11 @@
   <div class="form-text text-warning">{% trans "After a change the people must save the new address." %}</div>
   <hr>
   <form method="post" class="d-flex flex-wrap gap-2 align-items-end" id="mail-base">{% csrf_token %}<input type="hidden" name="action" value="mail-base">
-    <div class="flex-grow-1" style="max-width: 32rem"><label class="form-label" for="mail-base-url">{% trans "Address of NetBox for the links in the e-mails" %}</label>
-      <input class="form-control" id="mail-base-url" name="mail_base_url" value="{{ mail_base_url }}" maxlength="200" placeholder="{{ here_url }}"></div>
-    <button class="btn btn-outline-primary" type="submit">{% trans "Save" %}</button></form>
-  <div class="form-text">{% if mail_base_url %}{% trans "Every link in the e-mails leads to this address." %}{% else %}{% blocktrans with url=here_url %}Not set: the links follow the address the browser asked for. Recommended: fix it, so that nobody can forge the address in an e-mail. You are now at {{ url }}.{% endblocktrans %}{% endif %}</div>{% endif %}
+    <div class="flex-grow-1" style="max-width: 32rem"><label class="form-label" for="mail-base-url">{% trans "Address of NetBox for the links in the e-mails" %}
+      {% if mail_base_url %}<span class="badge text-bg-success">{% trans "Address set" %}</span>{% else %}<span class="badge text-bg-warning">{% trans "Address not set yet" %}</span>{% endif %}</label>
+      <input class="form-control" id="mail-base-url" name="mail_base_url" value="{{ mail_base_url|default:here_url }}" maxlength="200"></div>
+    <button class="btn {% if mail_base_url %}btn-outline-primary{% else %}btn-primary{% endif %}" type="submit">{% trans "Save" %}</button></form>
+  <div class="form-text">{% if mail_base_url %}{% trans "Every link in the e-mails leads to this address." %}{% else %}{% trans "Not set yet: the address you are at now is only offered. Check it and press Save; from then on every link in the e-mails leads there and nobody can forge it. Until then the links follow the address the browser asked for." %}{% endif %}</div>{% endif %}
 </div></div>
 <div class="card mb-3"><h2 class="card-header"><i class="mdi mdi-account-key"></i> {% trans "People with a PIN only" %}</h2>
 <div class="card-body">

@@ -2154,11 +2154,12 @@ def save_mail_rule(group, actor, rule_id, name, addresses, events, active, reque
             raise ValidationError(_('The rule does not exist.'))
     else:
         rule = AreaMailRule(area=group.area, profile=group, created_by=getattr(actor, 'username', ''))
+    switched_on = bool(active) and not (rule.pk and rule.active)
     rule.name, rule.addresses = name, '\n'.join(listed)
     rule.on_create, rule.on_update, rule.on_delete = 'create' in events, 'update' in events, 'delete' in events
     rule.active = bool(active)
-    if (rule.mode, rule.every) != (mode, every) or not rule.pk:
-        rule.last_sent = None  # a new schedule starts now: nothing from the past is mailed
+    if (rule.mode, rule.every) != (mode, every) or switched_on:
+        rule.last_sent = None  # a new schedule, or a rule switched on (again), starts now: nothing from the past is mailed
     rule.mode, rule.every = mode, every
     rule.save()
     _log(PinEventAction.AREA_CHANGED, group.area, actor, request=request,

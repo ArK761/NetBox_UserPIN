@@ -101,7 +101,16 @@ areas.can(request.user, 'netbox_libreoxi', 'config')   # True / False</pre>
 </table>
 
 <h1>Zmeny</h1>
-<p>Verzia v kóde je <strong>3.3.2</strong> (vydanie na GitHube; predchádzajúce vydania 3.3.1, 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0 a 2.0.0). Pôvodný základ bol 0.38.4 (commit 7bed7de); priebežné čísla 2.0.1 až 2.2.2 v histórii commitov boli pracovné označenia a patria do línie 2.0.0 a 2.5.0.</p>
+<p>Verzia v kóde je <strong>3.3.3</strong> (vydanie na GitHube; predchádzajúce vydania 3.3.2, 3.3.1, 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0 a 2.0.0). Pôvodný základ bol 0.38.4 (commit 7bed7de); priebežné čísla 2.0.1 až 2.2.2 v histórii commitov boli pracovné označenia a patria do línie 2.0.0 a 2.5.0.</p>
+<h2>3.3.3: opravy</h2>
+<ul>
+<li>Pole <em>Adresa NetBoxu pre odkazy v e-mailoch</em> jasne ukazuje, či je adresa nastavená, a ponúkne tú, na ktorej práve ste.</li>
+<li>Zlé osobné čísla z jedného počítača sa počítajú po hodinách; preklepy sa cez deň nesčítavajú.</li>
+<li>Pravidlo e-mailov skupiny so súhrnom po opätovnom zapnutí neposiela zmeny z času, keď bolo vypnuté.</li>
+<li>Názov objektu so zalomením riadka nezabráni odoslaniu e-mailu.</li>
+<li>Po uplynutí čakania sa prihlasovací formulár len odomkne a neposiela sa znova.</li>
+<li>Bez novej migrácie.</li>
+</ul>
 <h2>3.3.2: bezpečnostné opravy</h2>
 <ul>
 <li><strong>Tajné hodnoty</strong> v e-mailoch a Audit logu: skryjú sa aj polia ako <em>heslo</em>, <em>pwd</em>, <em>psk</em>, <em>community</em>, <em>credential</em>, podľa názvu aj podľa označenia poľa, aj vnútri štruktúrovaných údajov. Staršie záznamy v Audit logu sa nemenia.</li>

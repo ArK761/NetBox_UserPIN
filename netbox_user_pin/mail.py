@@ -78,6 +78,7 @@ def _connect(settings):
 
 def send(settings, recipients, subject, body):
     """Send a plain text e-mail. Raises on failure."""
+    subject = ' '.join(str(subject).split())  # a line break in a name inside it would refuse the whole e-mail
     if source(settings) == 'plugin':
         message = EmailMessage()
         message['Subject'] = subject

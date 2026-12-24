@@ -30,6 +30,9 @@ class NumberSignInTest(ta.AreaTestCase):
         super().setUp()
         from netbox_user_pin.models import AllowedDomain
         cache.clear()
+        hour = mock.patch.object(guests, '_window', return_value=1)  # (a full hour must not fall into the middle of a test)
+        hour.start()
+        self.addCleanup(hour.stop)
         AllowedDomain.objects.create(domain='example.com', verified=timezone.now())
         self.keeper = User.objects.create_superuser('keepz', 'kz@example.com', 'x')
         service.set_pin(self.keeper, GOOD_PIN)

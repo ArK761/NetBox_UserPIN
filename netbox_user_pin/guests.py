@@ -1197,11 +1197,16 @@ def guard(request, guest):
 # The page that asks only for the PIN: the person is told by the address of the computer and the PIN
 #
 
-COUNT_SECONDS = 3600  # how long wrong sign-ins are remembered (in the cache NetBox shares between its processes)
+COUNT_SECONDS = 3600  # wrong sign-ins are counted by the hour (in the cache NetBox shares between its processes)
+
+
+def _window():
+    """The current hour is a part of the keys of the counters: every hour starts from zero, whatever happened before."""
+    return int(time.time() // COUNT_SECONDS)
 
 
 def _ip_key(address, part='until'):
-    return f'userpin-guestpin2-{part}-{address}'
+    return f'userpin-guestpin2-{part}-{address}' + ('' if part == 'until' else f'-{_window()}')
 
 
 def _number_key(number):
@@ -1221,11 +1226,9 @@ def _count_up(key):
     for _attempt in range(2):
         cache.add(key, 0, COUNT_SECONDS)
         try:
-            count = cache.incr(key)
+            return max(1, cache.incr(key))
         except ValueError:  # it ended between the two steps: start again
             continue
-        cache.touch(key, COUNT_SECONDS)
-        return count
     return 1
 
 
@@ -1242,7 +1245,6 @@ def _fail_by_address(request, address, detail, number=None):
     computer (their attempts are counted to the number itself), but trying one PIN over many numbers slows down.
     """
     if number is not None and not cache.add(f'{_ip_key(address, "number")}-{_number_key(number)}', 1, COUNT_SECONDS):
-        cache.touch(f'{_ip_key(address, "number")}-{_number_key(number)}', COUNT_SECONDS)
         if detail:
             service.log_event(PinEventAction.GUEST_FAILED, scope='guest', request=request,
                               detail=f'{detail}, address {address}')
@@ -1287,7 +1289,7 @@ def _wrong_number(request, address, number, pin, detail, checked=False):
         return 'pause', None
     if not checked:
         _spend_a_check(pin)
-    if (wait := _wait_of(_count_up(f'{key}-count'))):
+    if (wait := _wait_of(_count_up(f'{key}-count-{_window()}'))):
         cache.set(f'{key}-until', time.time() + wait, COUNT_SECONDS)
     _fail_by_address(request, address, detail, number=number)
     return 'wrong', None
@@ -1561,9 +1563,14 @@ def change_word(change):
     return {'create': _('created'), 'delete': _('deleted')}.get(str(change.action), _('change of parameters'))
 
 
+def _one_line(text):
+    """A name sent with line breaks inside must not break the subject of an e-mail (it would not be sent) nor a record."""
+    return ' '.join(str(text or '').split())
+
+
 def change_headline(who, change):
     """'X001 : created Tenant – name': the subject of the e-mail and the first line of the audit record."""
-    return f'{who} : {change_word(change)} {_kind(change)} – {change.object_repr}'
+    return _one_line(f'{who} : {change_word(change)} {_kind(change)} – {change.object_repr}')
 
 
 def change_rows(change):
@@ -1622,7 +1629,7 @@ def change_rows(change):
 
 def change_block(change):
     """The first bullet (what happened, when) and the bullets of the fields."""
-    first = f'* {change_word(change)} {_kind(change)} {change.object_repr} ({timezone.localtime(change.time).strftime("%d.%m.%Y %H:%M")})'
+    first = f'* {change_word(change)} {_kind(change)} {_one_line(change.object_repr)} ({timezone.localtime(change.time).strftime("%d.%m.%Y %H:%M")})'
     return [first, *change_rows(change)]
 
 

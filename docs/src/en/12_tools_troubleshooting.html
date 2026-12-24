@@ -101,7 +101,16 @@ areas.can(request.user, 'netbox_libreoxi', 'config')   # True / False</pre>
 </table>
 
 <h1>Changes</h1>
-<p>The version in the code is <strong>3.3.2</strong> (the GitHub release; the earlier releases are 3.3.1, 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0 and 2.0.0). The original base was 0.38.4 (commit 7bed7de); the interim numbers 2.0.1 to 2.2.2 in the commit history were working labels and belong to the 2.0.0 and 2.5.0 lines.</p>
+<p>The version in the code is <strong>3.3.3</strong> (the GitHub release; the earlier releases are 3.3.2, 3.3.1, 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0 and 2.0.0). The original base was 0.38.4 (commit 7bed7de); the interim numbers 2.0.1 to 2.2.2 in the commit history were working labels and belong to the 2.0.0 and 2.5.0 lines.</p>
+<h2>3.3.3: fixes</h2>
+<ul>
+<li>The field <em>Address of NetBox for the links in the e-mails</em> clearly shows whether the address is set and offers the one you are at now.</li>
+<li>Wrong personal numbers from one computer are counted by the hour; typing errors do not add up over the day.</li>
+<li>An e-mail rule of a group with a summary, switched on again, does not send the changes from the time it was off.</li>
+<li>The name of an object with a line break does not stop the e-mail.</li>
+<li>After the wait the sign-in form is only unlocked, not sent again.</li>
+<li>No new migration.</li>
+</ul>
 <h2>3.3.2: security fixes</h2>
 <ul>
 <li><strong>Secret values</strong> in the e-mails and the audit log: fields such as <em>heslo</em>, <em>pwd</em>, <em>psk</em>, <em>community</em>, <em>credential</em> are hidden as well, by the name and by the label of the field, also inside structured data. The older records of the audit log do not change.</li>

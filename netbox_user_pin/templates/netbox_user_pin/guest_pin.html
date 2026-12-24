@@ -10,8 +10,8 @@
   <button class="btn btn-primary w-100" type="submit" {% if pause %}disabled{% endif %}>{% trans "Sign in" %}</button>
 </form>
 {% if pause %}
-  <p class="text-secondary text-center mt-3">{% trans "Wait before the next attempt:" %} <strong id="left">{{ pause }}</strong> s</p>
-  <script>var s={{ pause }},t=setInterval(function(){s--;document.getElementById('left').textContent=s;if(s<=0){clearInterval(t);location.reload();}},1000);</script>
+  <p class="text-secondary text-center mt-3" id="pause">{% trans "Wait before the next attempt:" %} <strong id="left">{{ pause }}</strong> s</p>
+  <script>var s={{ pause }},t=setInterval(function(){s--;document.getElementById('left').textContent=s;if(s<=0){clearInterval(t);document.getElementById('pause').remove();document.querySelectorAll('form [disabled]').forEach(function(e){e.disabled=false;});document.getElementById('pin').focus();}},1000);</script>
 {% endif %}
 <hr>
 <details><summary class="text-secondary">{% trans "I forgot my PIN" %}</summary>
