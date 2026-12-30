@@ -1,0 +1,14 @@
+name: release
+on:
+  push:
+    branches: [tmp-release-3-3-4]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          gh release create 3.3.5 --repo "$GITHUB_REPOSITORY" --target ce1400cea6e59a7b7ce7b0b9ef356ff961e8bd75 --title "3.3.5" --notes "A clear green box when local_requirements.txt is right (the red one when it is not). No new migration. Guides SK/EN updated. See CHANGELOG.md."
+        env:
+          GH_TOKEN: ${{ github.token }}
