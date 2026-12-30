@@ -1,1 +1,4 @@
-{% if build.version %}<div class="text-end mb-2"><span class="badge text-bg-secondary" title="{{ build.commit }}"><i class="mdi mdi-tag-outline"></i> User PIN v{{ build.version }}{% if build.commit %} · {{ build.commit }}{% endif %}</span></div>{% endif %}
+{% load i18n %}{% if build.version %}<div class="text-end mb-2"><span class="badge text-bg-secondary" title="{{ build.commit }}"><i class="mdi mdi-tag-outline"></i> User PIN v{{ build.version }}{% if build.commit %} · {{ build.commit }}{% endif %}</span>
+{% if line %}<div class="small mt-1" id="pin-requirements"><span class="text-secondary">{{ path }}</span>
+  {% if state == 'ok' %}<span class="badge text-bg-success"><i class="mdi mdi-check"></i> {% trans "the line is there" %}</span>{% elif state == 'other' %}<span class="badge text-bg-danger">{% blocktrans with ref=ref|default:"?" %}the file has {{ ref }}: change it{% endblocktrans %}</span>{% elif state == 'missing' %}<span class="badge text-bg-danger">{% trans "the line is missing: add it" %}</span>{% endif %}
+  <div><code class="user-select-all">{{ line }}</code></div></div>{% endif %}</div>{% endif %}

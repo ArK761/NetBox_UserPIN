@@ -8954,6 +8954,16 @@ msgstr ""
 "e-mailoch a nikto ju nepodvrhne. Dovtedy majú odkazy adresu, ktorú si "
 "vypýtal prehliadač."
 
+msgid "the line is there"
+msgstr "riadok tam je"
+
+msgid "the line is missing: add it"
+msgstr "riadok chýba: doplňte ho"
+
+#, python-format
+msgid "the file has %(ref)s: change it"
+msgstr "v súbore je %(ref)s: zmeňte ho"
+
 #~ msgid "The personal number cannot be removed from an access that has a PIN."
 #~ msgstr "Osobné číslo sa nedá odobrať prístupu, ktorý má PIN."
 

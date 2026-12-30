@@ -1,6 +1,6 @@
 from netbox.plugins import PluginConfig
 
-__version__ = '3.3.3'
+__version__ = '3.3.4'
 
 
 class UserPinConfig(PluginConfig):

@@ -569,6 +569,21 @@ def _must_include(texts):
     return validator
 
 
+def _check_when_written(field, texts):
+    """
+    A field of the REST API takes only the values the rule allows. Checked around ``run_validation``, not among the
+    validators: since NetBox 4.7.7 a relation (it resolves an existing object) skips its validators.
+    """
+    check, original = _must_include(texts), field.run_validation
+
+    def run_validation(*args, **kwargs):
+        value = original(*args, **kwargs)
+        check(value)  # (the parent serializer turns the error into a 400 with the name of the field)
+        return value
+
+    field.run_validation = run_validation
+
+
 class _GoneWidget:
     """A widget that draws nothing (built on first use, so that Django's forms are imported lazily)."""
     _cls = None
@@ -742,7 +757,7 @@ def _hook_api():
                         result[name].required = False
                     elif (texts := policy.texts(name)) and not result[name].read_only:
                         # a condition of the rule (a relation or a fixed list): a value outside it is refused when written
-                        result[name].validators.append(_must_include(texts))
+                        _check_when_written(result[name], texts)
             return result
 
         wrapped = cached_property(fields)

@@ -101,7 +101,13 @@ areas.can(request.user, 'netbox_libreoxi', 'config')   # True / False</pre>
 </table>
 
 <h1>Changes</h1>
-<p>The version in the code is <strong>3.3.3</strong> (the GitHub release; the earlier releases are 3.3.2, 3.3.1, 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0 and 2.0.0). The original base was 0.38.4 (commit 7bed7de); the interim numbers 2.0.1 to 2.2.2 in the commit history were working labels and belong to the 2.0.0 and 2.5.0 lines.</p>
+<p>The version in the code is <strong>3.3.4</strong> (the GitHub release; the earlier releases are 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0, 3.1.0, 3.0.0, 2.5.0 and 2.0.0). The original base was 0.38.4 (commit 7bed7de); the interim numbers 2.0.1 to 2.2.2 in the commit history were working labels and belong to the 2.0.0 and 2.5.0 lines.</p>
+<h2>3.3.4: the line for local_requirements.txt</h2>
+<ul>
+<li>Under the version of the plugin an administrator sees the exact line for <code>local_requirements.txt</code> and whether the file really has it.</li>
+<li><strong>NetBox 4.7.7:</strong> the condition of a relation field (e.g. the role may only be <em>Switch</em>) is enforced again when writing through the REST API; in the forms it always was.</li>
+<li>No new migration.</li>
+</ul>
 <h2>3.3.3: fixes</h2>
 <ul>
 <li>The field <em>Address of NetBox for the links in the e-mails</em> clearly shows whether the address is set and offers the one you are at now.</li>
