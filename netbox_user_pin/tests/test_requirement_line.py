@@ -98,7 +98,7 @@ class RequirementBadgeTest(Base, ta.AreaTestCase):
             self.assertContains(self.page(), START + '2.0.0')
             self.assertContains(self.page(), START + __version__)
             self.file.write_text(START + __version__)
-            self.assertContains(self.page(), 'OK: the right line is in the file')
+            self.assertContains(self.page(), 'OK – local_requirements.txt is set correctly')
             self.assertNotContains(self.page(), 'WRONG')
 
     def test_nobody_else_sees_it(self):

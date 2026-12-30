@@ -8954,12 +8954,6 @@ msgstr ""
 "e-mailoch a nikto ju nepodvrhne. Dovtedy majú odkazy adresu, ktorú si "
 "vypýtal prehliadač."
 
-msgid "OK: the right line is in the file"
-msgstr "OK: v súbore je správny riadok"
-
-msgid "the file cannot be read: check it yourself"
-msgstr "súbor sa nedá prečítať: skontrolujte ho sami"
-
 msgid "WRONG – the line is missing in local_requirements.txt"
 msgstr "ZLE – v local_requirements.txt riadok chýba"
 
@@ -8982,6 +8976,12 @@ msgid ""
 " or none."
 msgstr ""
 "Inak ďalší upgrade NetBoxu nainštaluje inú verziu pluginu alebo žiadnu."
+
+msgid "OK – local_requirements.txt is set correctly"
+msgstr "OK – local_requirements.txt je nastavený správne"
+
+msgid "local_requirements.txt cannot be read: check it yourself"
+msgstr "local_requirements.txt sa nedá prečítať: skontrolujte ho sami"
 
 #~ msgid "The personal number cannot be removed from an access that has a PIN."
 #~ msgstr "Osobné číslo sa nedá odobrať prístupu, ktorý má PIN."

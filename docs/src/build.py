@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).parent
-VERSION = '3.3.4'
+VERSION = '3.3.5'
 DATE = '2026-12-30'
 
 DOCS = {
