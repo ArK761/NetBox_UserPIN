@@ -1,4 +1,10 @@
 {% load i18n %}{% if build.version %}<div class="text-end mb-2"><span class="badge text-bg-secondary" title="{{ build.commit }}"><i class="mdi mdi-tag-outline"></i> User PIN v{{ build.version }}{% if build.commit %} · {{ build.commit }}{% endif %}</span>
-{% if line %}<div class="small mt-1" id="pin-requirements"><span class="text-secondary">{{ path }}</span>
-  {% if state == 'ok' %}<span class="badge text-bg-success"><i class="mdi mdi-check"></i> {% trans "the line is there" %}</span>{% elif state == 'other' %}<span class="badge text-bg-danger">{% blocktrans with ref=ref|default:"?" %}the file has {{ ref }}: change it{% endblocktrans %}</span>{% elif state == 'missing' %}<span class="badge text-bg-danger">{% trans "the line is missing: add it" %}</span>{% endif %}
-  <div><code class="user-select-all">{{ line }}</code></div></div>{% endif %}</div>{% endif %}
+{% if line and state != 'other' and state != 'missing' %}<div class="small mt-1" id="pin-requirements">{% if state == 'ok' %}<span class="badge text-bg-success"><i class="mdi mdi-check"></i> {% trans "OK: the right line is in the file" %}</span>{% else %}<span class="badge text-bg-warning">{% trans "the file cannot be read: check it yourself" %}</span>{% endif %} <span class="text-secondary">{{ path }}</span>
+  <div><code class="user-select-all">{{ line }}</code></div></div>{% endif %}</div>
+{% if line and state == 'other' or line and state == 'missing' %}<div class="border border-danger rounded p-3 mb-3" id="pin-requirements">
+  <div class="text-danger fw-bold fs-3 mb-2"><i class="mdi mdi-close-thick"></i> {% if state == 'missing' %}{% trans "WRONG – the line is missing in local_requirements.txt" %}{% elif lines|length > 1 %}{% trans "WRONG – local_requirements.txt has the plugin more than once" %}{% else %}{% trans "WRONG – local_requirements.txt has another line" %}{% endif %}</div>
+  {% if lines %}<div>{% blocktrans %}Now in {{ path }}:{% endblocktrans %}</div>{% for old in lines %}<div class="font-monospace fw-bold text-danger text-break">{{ old }}</div>{% endfor %}{% endif %}
+  <div class="mt-2">{% blocktrans %}Exactly this must be there ({{ path }}):{% endblocktrans %}</div>
+  <div class="font-monospace fw-bold text-success text-break user-select-all">{{ line }}</div>
+  <div class="small text-secondary mt-2">{% trans "Otherwise the next upgrade of NetBox installs another version of the plugin, or none." %}</div>
+</div>{% endif %}{% endif %}

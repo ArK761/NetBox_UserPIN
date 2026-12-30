@@ -17,6 +17,6 @@ def pin_build(context):
                                                or areas.administers_any(user))
     if not shown:
         return {'build': None}
-    state, ref = requirements_state()
+    state, lines = requirements_state()
     return {'build': plugin_build(), 'line': requirement_line(), 'path': str(requirements_path()), 'state': state,
-            'ref': ref}
+            'lines': lines}

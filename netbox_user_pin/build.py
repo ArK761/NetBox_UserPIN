@@ -50,29 +50,33 @@ def requirements_path():
     return Path(settings.BASE_DIR).parent / 'local_requirements.txt'
 
 
+def _shown(line):
+    """The line as it is in the file, without the name and password an address may hold (https://user:pw@github.com)."""
+    return re.sub(r'(://)[^/@\s]+@', r'\1***@', line)
+
+
 def requirements_state():
     """
-    ``(state, ref)`` of the line in local_requirements.txt: 'ok', 'other' (another version, ``ref`` says which), 'missing'
-    or 'unknown' (the file cannot be read). Only the version is ever shown: the line may hold a password of a repository.
+    ``(state, lines)`` of the plugin in local_requirements.txt: 'ok' (exactly what is installed), 'other' (``lines``: what is
+    there instead), 'missing' or 'unknown' (the file cannot be read).
     """
     try:
         text = requirements_path().read_text(encoding='utf-8', errors='replace')
     except FileNotFoundError:
-        return 'missing', ''
+        return 'missing', []
     except OSError:
-        return 'unknown', ''
-    refs = []
+        return 'unknown', []
+    lines, right = [], True
+    commit = plugin_build()['commit']
     for line in text.splitlines():
         line = re.split(r'(?:^|\s)#', line, maxsplit=1)[0].strip()
         if not re.match(r'netbox[-_.]user[-_.]pin(?![\w.-])', line, re.I) and 'netbox_userpin.git' not in line.lower():
             continue
-        found = re.search(r'\.git@([^@\s#]+)', line) or re.search(r'==\s*([^\s,;]+)', line)
-        refs.append(found.group(1) if found else '')
-    if not refs:
-        return 'missing', ''
-    build = plugin_build()
-    for ref in refs:
-        same = ref in (installed_ref(), build['version']) or (len(ref) >= 7 and build['commit'].startswith(ref.lower()))
-        if not same:
-            return 'other', ref
-    return 'ok', refs[0]
+        lines.append(_shown(line))
+        found = re.search(r'\.git@([^@\s#]+)', line)
+        ref = found.group(1) if found else ''
+        # the same tag / commit as installed; a tag of another installation may lead elsewhere, or not exist at all
+        right = right and bool(ref) and (ref == installed_ref() or (len(ref) >= 7 and commit.startswith(ref.lower())))
+    if not lines:
+        return 'missing', []
+    return ('ok' if right and len(lines) == 1 else 'other'), lines

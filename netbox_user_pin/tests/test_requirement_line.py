@@ -50,26 +50,37 @@ class RequirementLineTest(Base, SimpleTestCase):
             with installed(asked, commit):
                 self.assertEqual(build.requirement_line(), START + ref, asked)
 
+    def state(self, text):
+        self.file.write_text(text)
+        return build.requirements_state()
+
     def test_the_state_of_the_file(self):
+        right, old = START + __version__, START + '2.0.0'
         with installed(__version__):
-            self.assertEqual(build.requirements_state(), ('missing', ''))  # no file
+            self.assertEqual(build.requirements_state(), ('missing', []))  # no file
             for text, state in (
-                    ('netbox-qrcode\n', ('missing', '')),
-                    (f'# {START}{__version__}\n', ('missing', '')),
-                    (f'netbox-qrcode\n{START}{__version__}\n', ('ok', __version__)),
-                    (f'{START}{__version__}  # PIN\n', ('ok', __version__)),
-                    (f'{START}{COMMIT[:7]}\n', ('ok', COMMIT[:7])),
-                    (f'git+https://github.com/ArK761/NetBox_UserPIN.git@{__version__}\n', ('ok', __version__)),
-                    (f'{START}2.0.0\n', ('other', '2.0.0')),
-                    (f'{START}{__version__}\n{START}2.0.0\n', ('other', '2.0.0')),
-                    ('netbox_user_pin @ git+https://tajne@github.com/ArK761/NetBox_UserPIN.git\n', ('other', '')),
-                    ('netbox-user-pin-other==1.0\n', ('missing', ''))):
-                self.file.write_text(text)
-                self.assertEqual(build.requirements_state(), state, text)
+                    ('netbox-qrcode\n', ('missing', [])), (f'# {right}\n', ('missing', [])),
+                    ('netbox-user-pin-other==1.0\n', ('missing', [])),
+                    (f'netbox-qrcode\n{right}\n', ('ok', [right])), (f'{right}  # PIN\n', ('ok', [right])),
+                    (START + COMMIT[:7], ('ok', [START + COMMIT[:7]])), (START + COMMIT, ('ok', [START + COMMIT])),
+                    (old, ('other', [old])), (f'{right}\n{old}\n', ('other', [right, old])),
+                    ('netbox-user-pin==3.0.0', ('other', ['netbox-user-pin==3.0.0']))):
+                self.assertEqual(self.state(text), state, text)
+
+    def test_a_tag_is_not_right_when_a_commit_is_installed(self):
+        with installed('582b1fd'):  # nobody knows whether the tag exists and leads to the same commit
+            self.assertEqual(self.state(START + __version__)[0], 'other')
+            self.assertEqual(self.state(START + '582b1fd')[0], 'ok')
+
+    def test_a_password_in_the_address_is_not_shown(self):
+        with installed(__version__):
+            state, lines = self.state('netbox-user-pin @ git+https://me:tajne@github.com/ArK761/NetBox_UserPIN.git@1.0.0')
+        self.assertEqual((state, lines), (
+            'other', ['netbox-user-pin @ git+https://***@github.com/ArK761/NetBox_UserPIN.git@1.0.0']))
 
     def test_a_file_that_cannot_be_read_says_nothing(self):
         with mock.patch.object(Path, 'read_text', side_effect=PermissionError):
-            self.assertEqual(build.requirements_state(), ('unknown', ''))
+            self.assertEqual(build.requirements_state(), ('unknown', []))
 
 
 class RequirementBadgeTest(Base, ta.AreaTestCase):
@@ -81,11 +92,14 @@ class RequirementBadgeTest(Base, ta.AreaTestCase):
         with installed(__version__):
             admin_login(self.client, self.owner1)
             self.assertContains(self.page(), START + __version__)
-            self.assertContains(self.page(), 'the line is missing')
+            self.assertContains(self.page(), 'WRONG – the line is missing')
             self.file.write_text(START + '2.0.0')
-            self.assertContains(self.page(), 'the file has 2.0.0')
+            self.assertContains(self.page(), 'WRONG – local_requirements.txt has another line')
+            self.assertContains(self.page(), START + '2.0.0')
+            self.assertContains(self.page(), START + __version__)
             self.file.write_text(START + __version__)
-            self.assertContains(self.page(), 'the line is there')
+            self.assertContains(self.page(), 'OK: the right line is in the file')
+            self.assertNotContains(self.page(), 'WRONG')
 
     def test_nobody_else_sees_it(self):
         self.login(get_user_model().objects.create_user('plain', 'p@example.com'))
